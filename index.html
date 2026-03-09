@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>溫馨手札 BMI 計算機 - 語音與字體調整版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Quicksand:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --base-font-size: 16px;
+        }
+        body {
+            font-family: 'Quicksand', 'Noto Sans TC', sans-serif;
+            background-color: #fef6f6;
+            background-image: radial-gradient(#ffdada 1px, transparent 1px);
+            background-size: 20px 20px;
+            font-size: var(--base-font-size);
+            transition: font-size 0.3s ease;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 2px solid #ffeded;
+            box-shadow: 0 10px 25px rgba(255, 182, 193, 0.2);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 154, 158, 0.4);
+        }
+        .result-box {
+            animation: fadeIn 0.5s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .lang-scroll::-webkit-scrollbar {
+            display: none;
+        }
+        .lang-scroll {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .range-item {
+            transition: all 0.3s;
+        }
+        .active-range {
+            background-color: #fff1f2;
+            border-left: 4px solid #f43f5e;
+            font-weight: bold;
+            transform: scale(1.02);
+        }
+        .advice-card {
+            border-top: 1px solid #ffeded;
+            padding-top: 1rem;
+            margin-top: 1rem;
+        }
+        .tts-btn, .font-btn {
+            background: #fff;
+            border: 1px solid #ffeded;
+            transition: all 0.2s;
+        }
+        .tts-btn:hover:not(:disabled), .font-btn:hover {
+            background: #fff1f2;
+            border-color: #ff9a9e;
+        }
+        .font-btn.active {
+            background: #f43f5e;
+            color: white;
+            border-color: #f43f5e;
+        }
+        @keyframes pulse-pink {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        .speaking {
+            animation: pulse-pink 1.5s infinite;
+            color: #f43f5e !important;
+            border-color: #f43f5e !important;
+        }
+        /* 自定義字體比例 */
+        .text-xs { font-size: 0.75em; }
+        .text-sm { font-size: 0.875em; }
+        .text-base { font-size: 1em; }
+        .text-lg { font-size: 1.125em; }
+        .text-xl { font-size: 1.25em; }
+        .text-2xl { font-size: 1.5em; }
+        .text-5xl { font-size: 3em; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="card w-full max-w-md rounded-3xl p-8 my-8 relative">
+        
+        <!-- 字體大小調整按鈕區 -->
+        <div class="flex justify-end space-x-2 mb-4">
+            <button onclick="changeFontSize(14, 'sm')" id="f-sm" class="font-btn px-3 py-1 rounded-lg text-xs">A</button>
+            <button onclick="changeFontSize(16, 'base')" id="f-base" class="font-btn active px-3 py-1 rounded-lg text-sm">A</button>
+            <button onclick="changeFontSize(20, 'lg')" id="f-lg" class="font-btn px-3 py-1 rounded-lg text-lg">A</button>
+        </div>
+
+        <!-- 語言切換 -->
+        <div class="lang-scroll flex overflow-x-auto space-x-4 mb-6 pb-2 border-b border-pink-50 text-sm whitespace-nowrap">
+            <button onclick="setLanguage('zh', event)" class="lang-btn text-pink-500 font-bold shrink-0">繁中</button>
+            <button onclick="setLanguage('en', event)" class="lang-btn text-gray-400 hover:text-pink-400 shrink-0">English</button>
+            <button onclick="setLanguage('ja', event)" class="lang-btn text-gray-400 hover:text-pink-400 shrink-0">日本語</button>
+            <button onclick="setLanguage('ko', event)" class="lang-btn text-gray-400 hover:text-pink-400 shrink-0">한국어</button>
+            <button onclick="setLanguage('fr', event)" class="lang-btn text-gray-400 hover:text-pink-400 shrink-0">Français</button>
+            <button onclick="setLanguage('es', event)" class="lang-btn text-gray-400 hover:text-pink-400 shrink-0">Español</button>
+        </div>
+
+        <!-- 標題 -->
+        <div class="text-center mb-6">
+            <h1 id="title" class="text-2xl font-bold text-pink-600 mb-2">健康生活 BMI 計算機</h1>
+            <p id="subtitle" class="text-gray-500 text-sm">關愛自己，從了解身體開始</p>
+        </div>
+
+        <!-- 輸入表單 -->
+        <div class="space-y-4 mb-8">
+            <div>
+                <label id="label-height" class="block text-gray-700 font-medium mb-1 ml-1 text-sm">您的身高 (cm)</label>
+                <input type="number" id="height" placeholder="例如: 170" 
+                    class="w-full px-4 py-3 rounded-2xl border-2 border-pink-100 focus:border-pink-300 focus:outline-none bg-white/50 text-base">
+            </div>
+            <div>
+                <label id="label-weight" class="block text-gray-700 font-medium mb-1 ml-1 text-sm">您的體重 (kg)</label>
+                <input type="number" id="weight" placeholder="例如: 65" 
+                    class="w-full px-4 py-3 rounded-2xl border-2 border-pink-100 focus:border-pink-300 focus:outline-none bg-white/50 text-base">
+            </div>
+            
+            <button onclick="calculateBMI()" class="btn-primary w-full py-4 rounded-2xl text-white font-bold text-lg shadow-lg mt-2">
+                <span id="btn-text">立即計算</span>
+            </button>
+        </div>
+
+        <!-- 數值範圍參考表 -->
+        <div class="bg-white/60 rounded-2xl p-4 text-sm border border-pink-100 mb-6">
+            <div id="range-title" class="font-bold text-pink-600 mb-3 border-b border-pink-50 pb-2 text-center">BMI 指數參考範圍</div>
+            <div id="range-list" class="space-y-1">
+                <div id="range-0" class="range-item flex justify-between p-2 rounded-lg cursor-pointer" onclick="speakRange(0)">
+                    <span class="status-name">體重過輕</span>
+                    <span class="font-mono">&lt; 18.5</span>
+                </div>
+                <div id="range-1" class="range-item flex justify-between p-2 rounded-lg cursor-pointer" onclick="speakRange(1)">
+                    <span class="status-name">理想體重</span>
+                    <span class="font-mono">18.5 ~ 24</span>
+                </div>
+                <div id="range-2" class="range-item flex justify-between p-2 rounded-lg cursor-pointer" onclick="speakRange(2)">
+                    <span class="status-name">體重過重</span>
+                    <span class="font-mono">24 ~ 27</span>
+                </div>
+                <div id="range-3" class="range-item flex justify-between p-2 rounded-lg cursor-pointer" onclick="speakRange(3)">
+                    <span class="status-name">輕度肥胖</span>
+                    <span class="font-mono">27 ~ 30</span>
+                </div>
+                <div id="range-4" class="range-item flex justify-between p-2 rounded-lg cursor-pointer" onclick="speakRange(4)">
+                    <span class="status-name">中度肥胖</span>
+                    <span class="font-mono">30 ~ 35</span>
+                </div>
+                <div id="range-5" class="range-item flex justify-between p-2 rounded-lg cursor-pointer" onclick="speakRange(5)">
+                    <span class="status-name">重度肥胖</span>
+                    <span class="font-mono">&ge; 35</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 結果區 -->
+        <div id="result-container" class="result-box">
+            <div class="p-6 rounded-2xl border-2 border-dashed border-pink-200 bg-pink-50/50 text-center relative">
+                <button id="tts-btn" onclick="speakResult()" class="tts-btn absolute top-4 right-4 p-2 rounded-full text-pink-400 shadow-sm" title="朗讀結果">
+                    <svg id="speaker-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                </button>
+
+                <div id="welcome-msg" class="text-pink-600 font-bold mb-2">準備好了解您的健康了嗎？</div>
+                
+                <div id="bmi-label-group">
+                    <div id="bmi-label" class="text-gray-600 text-sm mb-1">您的 BMI 數值為</div>
+                    <div id="bmi-value" class="text-5xl font-extrabold text-pink-500 mb-3">--</div>
+                    <div id="bmi-status-container" class="mb-4">
+                        <div id="bmi-status" class="inline-block px-4 py-1 rounded-full bg-white text-pink-600 font-bold border border-pink-200 shadow-sm">
+                            等待輸入中
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="advice-card text-left">
+                    <div class="flex items-center mb-2 text-pink-600 font-bold text-sm">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span id="advice-header">操作指引：</span>
+                    </div>
+                    <p id="bmi-advice" class="text-sm text-gray-600 leading-relaxed bg-white/40 p-3 rounded-xl border border-pink-50">
+                        請在上方輸入您的身高與體重，我們將為您計算健康指數並提供專屬建議。
+                    </p>
+                </div>
+
+                <p id="disclaimer" class="mt-4 text-[10px] text-gray-400 italic">
+                    * 數據僅供參考，如有健康疑問請諮詢專業醫師。
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = "";
+        const i18n = {
+            zh: {
+                title: "健康生活 BMI 計算機",
+                subtitle: "關愛自己，從了解身體開始",
+                labelHeight: "您的身高 (cm)",
+                labelWeight: "您的體重 (kg)",
+                placeholderHeight: "例如: 170",
+                placeholderWeight: "例如: 65",
+                btnText: "立即計算",
+                resultLabel: "您的 BMI 數值為",
+                rangeTitle: "BMI 指數參考範圍",
+                adviceHeader: "操作指引：",
+                adviceHeaderCalc: "健康小建議：",
+                welcome: "準備好了解您的健康了嗎？",
+                welcomeCalc: "計算結果如下：",
+                defaultAdvice: "請在上方輸入您的身高與體重，我們將為您計算健康指數並提供專屬建議。",
+                defaultStatus: "等待輸入中",
+                disclaimer: "* 數據僅供參考，如有健康疑問請諮詢專業醫師。",
+                error: "請輸入正確的身高與體重",
+                fontChanged: "字體大小已調整",
+                status: ["體重過輕", "理想體重", "體重過重", "輕度肥胖", "中度肥胖", "重度肥胖"],
+                advices: [
+                    "適度增加優質蛋白質與健康脂肪的攝取。建議搭配重量訓練來增加肌肉量，讓身形更健康有力。",
+                    "太棒了！請繼續維持均衡飲食與規律運動。保持充足睡眠與好心情，是維持健康的秘訣哦！",
+                    "建議開始注意糖分攝取並增加每日步數。試著用原型食物代替加工食品，減少飲料的頻率。",
+                    "嘗試每週進行 150 分鐘的中等強度運動。可以從快走或游泳開始，並注意份量控制與蔬果攝取。",
+                    "建議諮詢營養師制定減重計畫。先從減少高熱量零食與含糖飲料開始，逐步建立運動習慣。",
+                    "為了您的心血管健康，建議在醫師指導下逐步改善飲食習慣，並定期進行身體健康檢查。"
+                ],
+                ttsVoice: "Kore"
+            },
+            en: {
+                title: "Health BMI Calculator",
+                subtitle: "Taking care of yourself starts here",
+                labelHeight: "Height (cm)",
+                labelWeight: "Weight (kg)",
+                placeholderHeight: "e.g. 170",
+                placeholderWeight: "e.g. 65",
+                btnText: "Calculate Now",
+                resultLabel: "Your BMI is",
+                rangeTitle: "BMI Reference Ranges",
+                adviceHeader: "Guide:",
+                adviceHeaderCalc: "Health Tips:",
+                welcome: "Ready to know your health status?",
+                welcomeCalc: "Here is your result:",
+                defaultAdvice: "Please enter your height and weight above to get your BMI and personalized advice.",
+                defaultStatus: "Waiting...",
+                disclaimer: "* Results are for reference. Consult a doctor for professional advice.",
+                error: "Please enter valid height and weight",
+                fontChanged: "Font size adjusted",
+                status: ["Underweight", "Normal", "Overweight", "Mild Obesity", "Moderate Obesity", "Severe Obesity"],
+                advices: [
+                    "Focus on nutrient-dense foods and strength training to build healthy muscle mass.",
+                    "Excellent! Keep up the balanced diet and regular exercise. Consistency is key!",
+                    "Try reducing sugar intake and increasing daily steps. Swap processed snacks for whole foods.",
+                    "Aim for 150 mins of exercise weekly. Start with walking or swimming and monitor portions.",
+                    "Consider a structured meal plan. Focus on reducing high-calorie snacks and sugary drinks.",
+                    "For your cardiovascular health, please consult a healthcare professional for a tailored plan."
+                ],
+                ttsVoice: "Zephyr"
+            },
+            ja: {
+                title: "健康のBMI計算機",
+                subtitle: "自分を大切にすることから始めましょう",
+                labelHeight: "身長 (cm)",
+                labelWeight: "体重 (kg)",
+                placeholderHeight: "例: 170",
+                placeholderWeight: "例: 65",
+                btnText: "今すぐ計算",
+                resultLabel: "あなたのBMIは",
+                rangeTitle: "BMI 判定基準",
+                adviceHeader: "ガイド：",
+                adviceHeaderCalc: "健康アドバイス：",
+                welcome: "健康状態を確認しましょう",
+                welcomeCalc: "計算結果：",
+                defaultAdvice: "身長と体重を入力してください。健康指数とアドバイスを表示します。",
+                defaultStatus: "入力待ち",
+                disclaimer: "* 数値は参考用です。詳細は医師にご相談ください。",
+                error: "正しい身長と体重を入力してください",
+                fontChanged: "フォントサイズが変更されました",
+                status: ["低体重", "普通体重", "過体重", "肥満(1度)", "肥満(2度)", "肥満(3度)"],
+                advices: [
+                    "タンパク質を意識して摂り、筋トレで健康的に体重を増やしましょう。",
+                    "素晴らしい！バランスの良い食事と運動を継続して、今の状態を維持しましょう。",
+                    "糖分を控えめにし、ウォーキングなどの有酸素運動を日常生活に取り入れましょう。",
+                    "週150分の運動を目指しましょう。まずは食事の量を少し減らすことからスタートです。",
+                    "營養士に相談して、計画的な減量を検討しましょう。間食を控えることが効果的です。",
+                    "心血管疾患のリスクを避けるため、医師の指導のもとで生活習慣の改善を始めましょう。"
+                ],
+                ttsVoice: "Aoede"
+            },
+            ko: {
+                title: "건강한 생활 BMI 계산기",
+                subtitle: "자신을 돌보는 것부터 시작하세요",
+                labelHeight: "키 (cm)",
+                labelWeight: "몸무게 (kg)",
+                placeholderHeight: "예: 170",
+                placeholderWeight: "예: 65",
+                btnText: "지금 계산하기",
+                resultLabel: "귀하의 BMI 수치는",
+                rangeTitle: "BMI 지수 참고 범위",
+                adviceHeader: "가이드:",
+                adviceHeaderCalc: "건강 팁:",
+                welcome: "당신의 건강 상태를 알아볼까요?",
+                welcomeCalc: "계산 결과입니다:",
+                defaultAdvice: "키와 몸무게를 입력하시면 BMI 지수와 맞춤형 조언을 드립니다.",
+                defaultStatus: "입력 대기 중",
+                disclaimer: "* 데이터는 참고용입니다. 전문가와 상담하시기 바랍니다.",
+                error: "올바른 키와 몸무게를 입력해 주세요",
+                fontChanged: "글자 크기가 조정되었습니다",
+                status: ["저체중", "정상체중", "과체중", "경도 비만", "중등도 비만", "고도 비만"],
+                advices: [
+                    "단백질 섭취를 늘리고 근력 운동을 통해 건강한 근육량을 키우는 것이 좋습니다.",
+                    "훌륭합니다! 지금처럼 균형 잡힌 식단과 규칙적인 운동 습관을 유지해 보세요.",
+                    "당분 섭취를 줄이고 매일 걷는 시간을 늘려보세요. 가공식품보다 자연식품을 추천합니다.",
+                    "주당 150분 이상의 유산소 운동을 목표로 하세요. 식사량 조절도 함께 병행해 보세요.",
+                    "전문가의 도움을 받아 체계적인 감량 계획을 세워보세요. 단 음료를 줄이는 것이 중요합니다.",
+                    "심혈관 건강을 위해 의사의 지도하에 식습관을 개선하고 정기적인 검진을 받으세요."
+                ],
+                ttsVoice: "Kore"
+            },
+            fr: {
+                title: "Calculateur d'IMC",
+                subtitle: "Prendre soin de soi commence ici",
+                labelHeight: "Taille (cm)",
+                labelWeight: "Poids (kg)",
+                placeholderHeight: "ex: 170",
+                placeholderWeight: "ex: 65",
+                btnText: "Calculer",
+                resultLabel: "Votre IMC est de",
+                rangeTitle: "Valeurs de référence de l'IMC",
+                adviceHeader: "Guide :",
+                adviceHeaderCalc: "Conseils santé :",
+                welcome: "Prêt à connaître votre état de santé ?",
+                welcomeCalc: "Voici votre résultat :",
+                defaultAdvice: "Entrez votre taille et poids pour obtenir votre IMC et des conseils personnalisés.",
+                defaultStatus: "En attente...",
+                disclaimer: "* À titre indicatif. Consultez un professionnel de santé.",
+                error: "Veuillez entrer une taille et un poids valides",
+                fontChanged: "Taille de police ajustée",
+                status: ["Insuffisance", "Poids normal", "Surpoids", "Obésité modérée", "Obésité sévère", "Obésité morbide"],
+                advices: [
+                    "Augmentez l'apport en protéines et pratiquez la musculation pour gagner de la masse musculaire.",
+                    "Excellent ! Continuez ainsi avec une alimentation équilibrée et du sport régulier.",
+                    "Réduisez le sucre et marchez plus chaque jour. Privilégiez les produits frais aux plats préparés.",
+                    "Visez 150 min d'exercice par semaine. Surveillez vos portions et mangez plus de légumes.",
+                    "Consultez un nutritionniste. Commencez par éliminer les snacks caloriques et boissons sucrées.",
+                    "Pour votre santé cardiovasculaire, suivez les conseils d'un médecin pour améliorer votre hygiène."
+                ],
+                ttsVoice: "Charon"
+            },
+            es: {
+                title: "Calculadora de IMC",
+                subtitle: "Cuidarte comienza hoy mismo",
+                labelHeight: "Altura (cm)",
+                labelWeight: "Peso (kg)",
+                placeholderHeight: "ej: 170",
+                placeholderWeight: "ej: 65",
+                btnText: "Calcular Ahora",
+                resultLabel: "Su valor de IMC es",
+                rangeTitle: "Rangos de referencia de IMC",
+                adviceHeader: "Guía:",
+                adviceHeaderCalc: "Consejos de salud:",
+                welcome: "¿Listo para conocer su estado de salud?",
+                welcomeCalc: "Aquí está su resultado:",
+                defaultAdvice: "Ingrese su altura y peso para obtener su IMC y consejos personalizados.",
+                defaultStatus: "Esperando...",
+                disclaimer: "* Solo referencia. Consulte a un médico para asesoramiento profesional.",
+                error: "Por favor, introduzca una altura y peso válidos",
+                fontChanged: "Tamaño de fuente ajustado",
+                status: ["Bajo peso", "Peso normal", "Sobrepeso", "Obesidad leve", "Obesidad media", "Obesidad mórbida"],
+                advices: [
+                    "Aumente la ingesta de proteínas y realice ejercicios de fuerza para ganar masa muscular sana.",
+                    "¡Excelente! Mantenga su dieta equilibrada y ejercicio regular. ¡Usted va por buen camino!",
+                    "Reduzca el azúcar y aumente sus pasos diarios. Prefiera alimentos naturales sobre procesados.",
+                    "Intente hacer 150 min de ejercicio semanal. Controle las porciones y coma más frutas.",
+                    "Consulte con un nutricionista. Empiece reduciendo snacks calóricos y bebidas azucaradas.",
+                    "Por su salud cardiovascular, consulte a un médico para mejorar sus hábitos de forma segura."
+                ],
+                ttsVoice: "Puck"
+            }
+        };
+
+        let currentLang = 'zh';
+        let currentAudio = null;
+        let isCalculated = false;
+
+        function changeFontSize(size, id) {
+            document.documentElement.style.setProperty('--base-font-size', size + 'px');
+            document.querySelectorAll('.font-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('f-' + id).classList.add('active');
+            
+            // 語音反饋字體變化
+            const feedback = i18n[currentLang].fontChanged;
+            speakText(feedback);
+        }
+
+        async function fetchTTS(text) {
+            const voice = i18n[currentLang].ttsVoice;
+            const payload = {
+                contents: [{ parts: [{ text: text }] }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName: voice }
+                        }
+                    }
+                },
+                model: "gemini-2.5-flash-preview-tts"
+            };
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+            for (let i = 0; i < 5; i++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        body: JSON.stringify(payload)
+                    });
+                    const result = await response.json();
+                    return result.candidates[0].content.parts[0].inlineData;
+                } catch (e) {
+                    await new Promise(r => setTimeout(r, Math.pow(2, i) * 1000));
+                }
+            }
+            throw new Error("TTS Failed");
+        }
+
+        function playAudio(base64Data, mimeType) {
+            if (currentAudio) currentAudio.pause();
+            
+            const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+            const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1]) : 24000;
+            const binary = atob(base64Data);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+
+            const wavHeader = new ArrayBuffer(44);
+            const view = new DataView(wavHeader);
+            const writeString = (offset, string) => {
+                for (let i = 0; i < string.length; i++) view.setUint8(offset + i, string.charCodeAt(i));
+            };
+            writeString(0, 'RIFF');
+            view.setUint32(4, 36 + bytes.length, true);
+            writeString(8, 'WAVE');
+            writeString(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeString(36, 'data');
+            view.setUint32(40, bytes.length, true);
+
+            const blob = new Blob([wavHeader, bytes], { type: 'audio/wav' });
+            const audioUrl = URL.createObjectURL(blob);
+            currentAudio = new Audio(audioUrl);
+            
+            const btn = document.getElementById('tts-btn');
+            btn.classList.add('speaking');
+            
+            currentAudio.onended = () => {
+                btn.classList.remove('speaking');
+            };
+            
+            currentAudio.play();
+        }
+
+        async function speakText(text) {
+             try {
+                const audioData = await fetchTTS(text);
+                playAudio(audioData.data, audioData.mimeType);
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function speakResult() {
+            const btn = document.getElementById('tts-btn');
+            if (btn.classList.contains('speaking')) return;
+
+            const data = i18n[currentLang];
+            let text = "";
+
+            if (!isCalculated) {
+                text = `${data.welcome} ${data.defaultAdvice}`;
+            } else {
+                const bmi = document.getElementById('bmi-value').innerText;
+                const status = document.getElementById('bmi-status').innerText;
+                const advice = document.getElementById('bmi-advice').innerText;
+                if (currentLang === 'zh') {
+                    text = `您的 BMI 數值為 ${bmi}，判定結果為 ${status}。建議內容：${advice}`;
+                } else if (currentLang === 'en') {
+                    text = `Your BMI is ${bmi}. The status is ${status}. Health tip: ${advice}`;
+                } else {
+                    text = `${data.resultLabel} ${bmi}. ${status}. ${advice}`;
+                }
+            }
+            speakText(text);
+        }
+
+        async function speakRange(idx) {
+            const data = i18n[currentLang];
+            const status = data.status[idx];
+            const range = document.querySelectorAll('.range-item .font-mono')[idx].innerText;
+            
+            let text = "";
+            if (currentLang === 'zh') text = `${status} 的範圍是 ${range}`;
+            else if (currentLang === 'en') text = `The range for ${status} is ${range}`;
+            else text = `${status}: ${range}`;
+
+            speakText(text);
+        }
+
+        function setLanguage(lang, event) {
+            currentLang = lang;
+            const data = i18n[lang];
+            
+            document.getElementById('title').innerText = data.title;
+            document.getElementById('subtitle').innerText = data.subtitle;
+            document.getElementById('label-height').innerText = data.labelHeight;
+            document.getElementById('label-weight').innerText = data.labelWeight;
+            document.getElementById('height').placeholder = data.placeholderHeight;
+            document.getElementById('weight').placeholder = data.placeholderWeight;
+            document.getElementById('btn-text').innerText = data.btnText;
+            document.getElementById('bmi-label').innerText = data.resultLabel;
+            document.getElementById('range-title').innerText = data.rangeTitle;
+            document.getElementById('disclaimer').innerText = data.disclaimer;
+
+            if (!isCalculated) {
+                document.getElementById('welcome-msg').innerText = data.welcome;
+                document.getElementById('bmi-status').innerText = data.defaultStatus;
+                document.getElementById('bmi-advice').innerText = data.defaultAdvice;
+                document.getElementById('advice-header').innerText = data.adviceHeader;
+            } else {
+                document.getElementById('welcome-msg').innerText = data.welcomeCalc;
+                document.getElementById('advice-header').innerText = data.adviceHeaderCalc;
+                updateCurrentStatus(parseFloat(document.getElementById('bmi-value').innerText));
+            }
+
+            const rangeItems = document.querySelectorAll('.range-item .status-name');
+            rangeItems.forEach((span, idx) => {
+                span.innerText = data.status[idx];
+            });
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.remove('text-pink-500', 'font-bold');
+                btn.classList.add('text-gray-400');
+            });
+            
+            if (event) {
+                event.target.classList.add('text-pink-500', 'font-bold');
+                event.target.classList.remove('text-gray-400');
+            }
+        }
+
+        function updateCurrentStatus(bmi) {
+            const data = i18n[currentLang];
+            let statusIdx = 0;
+            if (bmi < 18.5) statusIdx = 0;
+            else if (bmi < 24) statusIdx = 1;
+            else if (bmi < 27) statusIdx = 2;
+            else if (bmi < 30) statusIdx = 3;
+            else if (bmi < 35) statusIdx = 4;
+            else statusIdx = 5;
+
+            document.getElementById('bmi-status').innerText = data.status[statusIdx];
+            document.getElementById('bmi-advice').innerText = data.advices[statusIdx];
+            
+            document.querySelectorAll('.range-item').forEach((el, idx) => {
+                if (idx === statusIdx) {
+                    el.classList.add('active-range');
+                } else {
+                    el.classList.remove('active-range');
+                }
+            });
+        }
+
+        function calculateBMI() {
+            const hVal = document.getElementById('height').value;
+            const wVal = document.getElementById('weight').value;
+            const h = parseFloat(hVal) / 100;
+            const w = parseFloat(wVal);
+            const container = document.getElementById('result-container');
+            const data = i18n[currentLang];
+
+            if (!h || !w || h <= 0 || w <= 0) {
+                alert(data.error);
+                return;
+            }
+
+            isCalculated = true;
+            const bmi = (w / (h * h)).toFixed(1);
+            document.getElementById('bmi-value').innerText = bmi;
+            document.getElementById('welcome-msg').innerText = data.welcomeCalc;
+            document.getElementById('advice-header').innerText = data.adviceHeaderCalc;
+
+            updateCurrentStatus(parseFloat(bmi));
+            
+            setTimeout(() => {
+                container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 100);
+        }
+    </script>
+</body>
+</html>
